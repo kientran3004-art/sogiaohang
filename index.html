@@ -112,9 +112,13 @@ $('cam').onchange=async()=>{
  if(!s){$('msg').textContent='Chế độ này không đọc được ảnh. Hãy nhập tay.';return}
  $('msg').textContent='Đang đọc phiếu…';
  try{
-  const r=await s.json('Đọc phiếu gửi hàng trong ảnh. Chỉ trả JSON: {"code":"","name":"","phone":"","addr":"","cod":0,"kg":0}. name, phone, addr là của NGƯỜI NHẬN. cod là tiền hàng thu hộ (số đồng). Không đọc được thì để trống hoặc 0, không đoán.',{images:[f]});
+  if(!(await s.limits()).images)throw {code:'khong_ho_tro_anh'};
+  const bm=await createImageBitmap(f),k=Math.min(1,1600/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+  c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+  const img=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85));
+  const r=await s.json('Đọc phiếu gửi hàng trong ảnh. Chỉ trả JSON: {"code":"","name":"","phone":"","addr":"","cod":0,"kg":0}. name, phone, addr là của NGƯỜI NHẬN. cod là tiền hàng thu hộ (số đồng). Không đọc được thì để trống hoặc 0, không đoán.',{images:[img]});
   ['code','name','phone','addr','cod','kg'].forEach(k=>$(k).value=r[k]||'');showFee();$('msg').textContent='Đã điền. Kiểm tra lại rồi bấm Lưu đơn.';
- }catch(e){$('msg').textContent=why(e)}
+ }catch(e){$('msg').textContent=why(e)+' (Mã lỗi: '+(e&&(e.code||e.name)||'không rõ')+')'}
  $('cam').value='';
 };
 $('sort').onclick=async()=>{
